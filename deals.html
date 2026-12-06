@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meilleur deal</title>
+<style>
+  :root { --bg: #f4f5f7; --card: #fff; --text: #111; --muted: #666; --accent: #0a74ff; --line: #e2e4e8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1117; --card: #161b22; --text: #f0f3f6; --muted: #9aa4b0; --accent: #4c9aff; --line: #2a313b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, system-ui, sans-serif;
+         padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .search { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font-size: 17px; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
+          background: var(--card); color: var(--text); }
+  .list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  a.store { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--card);
+            border: 1px solid var(--line); text-decoration: none; color: var(--text); }
+  a.store.top { border: 2px solid var(--accent); }
+  a.store .ic { font-size: 24px; width: 32px; text-align: center; }
+  a.store .t { flex: 1; }
+  a.store .t b { display: block; font-size: 16px; }
+  a.store .t span { font-size: 12px; color: var(--muted); }
+  a.store .go { color: var(--accent); font-size: 20px; }
+  .tip { margin-top: 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .disabled { opacity: .45; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>🛒 Meilleur deal</h1>
+<p class="sub">Écris un produit, puis touche un site pour voir les prix.</p>
+
+<div class="search">
+  <input id="q" type="search" placeholder="Ex. : écouteurs Sony WH-1000XM5" autocomplete="off" enterkeyhint="search">
+</div>
+
+<div class="list" id="list"></div>
+
+<p class="tip">
+  💡 Commence par <b>Google Shopping</b> : il compare déjà plusieurs magasins, trié du moins cher au plus cher.
+  Vérifie toujours le prix final avec la livraison et les taxes, et que le vendeur est bien le magasin officiel.
+</p>
+
+<script>
+const STORES = [
+  { n: 'Google Shopping', d: 'Compare plusieurs magasins · trié par prix', i: '🔎', top: true,
+    u: q => `https://www.google.com/search?tbm=shop&hl=fr-CA&gl=ca&tbs=p_ord:p&q=${q}` },
+  { n: 'Amazon.ca', d: 'Trié du moins cher au plus cher', i: '📦',
+    u: q => `https://www.amazon.ca/s?k=${q}&s=price-asc-rank` },
+  { n: 'Walmart.ca', d: 'Prix bas quotidiens', i: '🛍️',
+    u: q => `https://www.walmart.ca/search?q=${q}` },
+  { n: 'Best Buy', d: 'Électronique et électros', i: '💻',
+    u: q => `https://www.bestbuy.ca/fr-ca/rechercher?search=${q}` },
+  { n: 'Canadian Tire', d: 'Auto, maison, sport', i: '🔧',
+    u: q => `https://www.canadiantire.ca/fr/search-results.html?q=${q}` },
+  { n: 'Costco.ca', d: 'Gros formats', i: '🏬',
+    u: q => `https://www.costco.ca/CatalogSearch?keyword=${q}` },
+  { n: 'Home Depot', d: 'Outils et rénovation', i: '🏠',
+    u: q => `https://www.homedepot.ca/fr/recherche?q=${q}` },
+  { n: 'eBay.ca', d: 'Neuf et usagé · prix + livraison le plus bas', i: '♻️',
+    u: q => `https://www.ebay.ca/sch/i.html?_nkw=${q}&_sop=15` }
+];
+
+const input = document.getElementById('q');
+const list = document.getElementById('list');
+
+function render() {
+  const q = encodeURIComponent(input.value.trim());
+  list.innerHTML = '';
+  STORES.forEach(s => {
+    const a = document.createElement('a');
+    a.className = 'store' + (s.top ? ' top' : '') + (q ? '' : ' disabled');
+    a.href = q ? s.u(q) : '#';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.innerHTML = `<span class="ic">${s.i}</span><span class="t"><b>${s.n}</b><span>${s.d}</span></span><span class="go">›</span>`;
+    list.appendChild(a);
+  });
+}
+input.addEventListener('input', render);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+render();
+</script>
+</body>
+</html>
