@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liste d'épicerie</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#111; --muted:#6b7280; --accent:#16a34a; --line:#e2e4e8; --warn:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --card:#161b22; --text:#f0f3f6; --muted:#9aa4b0; --accent:#22c55e; --line:#2a313b; --warn:#f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,system-ui,sans-serif;
+         padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 150px); }
+  h1 { font-size:24px; margin:0 0 10px; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+  .chip { flex:none; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:18px;
+          padding:8px 14px; font-size:15px; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .add { display:flex; gap:8px; margin:12px 0; }
+  .add input { flex:1; min-width:0; font-size:17px; padding:13px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--text); }
+  .add button { font-size:17px; padding:0 18px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-weight:700; }
+  .cat { margin-top:14px; }
+  .cat h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 6px 4px; }
+  .item { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line);
+          border-radius:14px; padding:10px 12px; margin-bottom:6px; }
+  .item.done .name { text-decoration:line-through; color:var(--muted); }
+  .item input[type=checkbox] { width:24px; height:24px; accent-color:var(--accent); flex:none; }
+  .name { flex:1; min-width:0; font-size:16px; word-break:break-word; }
+  .name small { display:block; color:var(--muted); font-size:12px; }
+  .qty { display:flex; align-items:center; gap:4px; }
+  .qty button { width:28px; height:28px; border-radius:50%; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:16px; }
+  .qty span { min-width:18px; text-align:center; font-size:15px; }
+  .price { width:68px; font-size:15px; padding:7px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); text-align:right; }
+  .x { border:0; background:none; color:var(--warn); font-size:20px; padding:2px 4px; }
+  .opts { display:flex; gap:10px; align-items:center; font-size:12px; color:var(--muted); margin-top:2px; }
+  .opts select { font-size:12px; border:0; background:none; color:var(--muted); padding:0; }
+  #bar { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line);
+         padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px); box-shadow:0 -2px 10px rgba(0,0,0,.15); }
+  #bar .tot { display:flex; justify-content:space-between; align-items:baseline; }
+  #bar .tot b { font-size:22px; }
+  #cmp { display:flex; gap:6px; overflow-x:auto; margin-top:6px; font-size:12px; }
+  #cmp span { flex:none; background:var(--bg); border-radius:10px; padding:4px 8px; color:var(--muted); }
+  #cmp span.best { background:var(--accent); color:#fff; font-weight:600; }
+  .empty { text-align:center; color:var(--muted); padding:30px 10px; }
+  .foot { display:flex; gap:8px; margin-top:16px; }
+  .foot button { flex:1; padding:11px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:14px; }
+  .tabs { display:flex; gap:8px; margin:6px 0 4px; }
+  .tabs button { flex:1; padding:11px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:15px; font-weight:600; }
+  .tabs button.on { background:var(--text); color:var(--bg); }
+  #dealsView { display:none; margin-top:10px; }
+  body.deals #dealsView { display:block; }
+  body.deals .add, body.deals #list, body.deals .foot, body.deals #bar { display:none; }
+  body.deals { padding-bottom:30px; }
+  .row2 { display:flex; gap:8px; margin-bottom:8px; }
+  .row2 input[type=text], .row2 input[type=search] { flex:1; min-width:0; font-size:16px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); }
+  .row2 button, .wide { font-size:15px; padding:0 14px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-weight:700; }
+  .wide { width:100%; padding:12px; margin-bottom:8px; }
+  .wide.alt { background:var(--card); color:var(--text); border:1px solid var(--line); }
+  #pc { max-width:120px; text-transform:uppercase; }
+  .only { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .deal { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .deal .im { height:120px; background:#fff; display:flex; align-items:center; justify-content:center; }
+  .deal .im img { max-width:100%; max-height:120px; object-fit:contain; }
+  .deal .bd { padding:8px 10px 10px; display:flex; flex-direction:column; gap:3px; flex:1; }
+  .deal .m { font-size:11px; color:var(--accent); font-weight:700; text-transform:uppercase; }
+  .deal .n { font-size:14px; line-height:1.25; flex:1; }
+  .deal .p { font-size:20px; font-weight:800; }
+  .deal .p s { font-size:13px; font-weight:400; color:var(--muted); margin-left:6px; }
+  .deal .d { font-size:11px; color:var(--muted); }
+  .deal button { margin-top:6px; padding:8px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-weight:700; font-size:14px; }
+  .deal button:disabled { background:var(--line); color:var(--muted); }
+  .msg { padding:16px 6px; color:var(--muted); font-size:14px; text-align:center; line-height:1.5; }
+  .msg a { color:var(--accent); }
+</style>
+</head>
+<body>
+<h1>🛒 Mon épicerie</h1>
+
+<div class="chips" id="stores"></div>
+
+<div class="tabs">
+  <button id="tabList" class="on">📝 Ma liste</button>
+  <button id="tabDeals">🏷️ Spéciaux</button>
+</div>
+
+<div id="dealsView">
+  <div class="row2">
+    <input id="pc" type="text" placeholder="Code postal" maxlength="7" autocomplete="postal-code">
+    <input id="dq" type="search" placeholder="Chercher un spécial (ex. poulet)" enterkeyhint="search">
+    <button id="dgo">OK</button>
+  </div>
+  <button class="wide" id="dlist">✨ Spéciaux pour ma liste</button>
+  <label class="only"><input type="checkbox" id="onlyStore" checked> Seulement chez le magasin choisi</label>
+  <div id="dealsOut"><div class="msg">Entre ton code postal, puis cherche un produit ou touche « Spéciaux pour ma liste ».</div></div>
+</div>
+
+<div class="add">
+  <input id="in" placeholder="Ajouter : lait, pommes, pain…" autocomplete="off" enterkeyhint="done">
+  <button id="addBtn">+</button>
+</div>
+
+<div id="list"></div>
+
+<div class="foot">
+  <button id="clearDone">Retirer les cochés</button>
+  <button id="clearAll">Tout vider</button>
+</div>
+
+<div id="bar">
+  <div class="tot"><span id="storeName"></span><b id="total">0,00 $</b></div>
+  <div id="cmp"></div>
+</div>
+
+<script>
+const STORES = ['IGA','Metro','Maxi','Super C','Provigo','Walmart','Costco','Adonis'];
+// Rayons dans l'ordre d'un parcours typique
+const CATS = ['Fruits et légumes','Boulangerie','Viandes et poissons','Produits laitiers','Épicerie','Surgelés','Boissons et collations','Entretien et hygiène','Autre'];
+const KEYS = {
+  'Fruits et légumes': ['pomme','banane','orange','citron','lime','poire','raisin','fraise','bleuet','framboise','melon','avocat','tomate','laitue','salade','carotte','oignon','ail','patate','pomme de terre','brocoli','chou','concombre','poivron','celeri','champignon','epinard','courge','courgette','mais','legume','fruit','gingembre','ananas','mangue','kiwi','persil','coriandre'],
+  'Boulangerie': ['pain','baguette','bagel','croissant','muffin','tortilla','pita','brioche','gateau','tarte','beigne','pate a pizza'],
+  'Viandes et poissons': ['poulet','boeuf','porc','dinde','saumon','thon','crevette','poisson','jambon','bacon','saucisse','steak','viande','hache','agneau','charcuterie','dore','morue'],
+  'Produits laitiers': ['lait','fromage','yogourt','yaourt','beurre','creme','oeuf','margarine','cheddar','mozzarella','parmesan','ricotta','kefir'],
+  'Épicerie': ['pates','spaghetti','riz','farine','sucre','sel','poivre','huile','vinaigre','sauce','conserve','cereale','avoine','cafe','the ','miel','confiture','beurre d arachide','haricot','lentille','pois chiche','soupe','epice','ketchup','moutarde','mayonnaise','nouille','biscuit','chocolat','noix','bouillon','levure','cacao'],
+  'Surgelés': ['surgele','congele','pizza','creme glacee','glace','frite','legumes surgeles','pogo','nugget'],
+  'Boissons et collations': ['jus','eau','biere','vin','cola','coke','pepsi','boisson','limonade','chips','croustille','popcorn','barre','collation','cracker','tisane','soda'],
+  'Entretien et hygiène': ['savon','shampoing','dentifrice','papier','mouchoir','detergent','javel','eponge','sac poubelle','sac a ordures','essuie','nettoyant','deodorant','couche','rasoir','lessive','assouplissant','brosse','papier toilette','pq']
+};
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function guessCat(name) {
+  const n = ' ' + norm(name) + ' ';
+  // priorité aux mots surgelés
+  if (/surgel|congel/.test(n)) return 'Surgelés';
+  for (const c of CATS) for (const k of (KEYS[c] || [])) if (n.includes(k)) return c;
+  return 'Autre';
+}
+const TAXE = 1 + 0.05 + 0.09975; // TPS + TVQ
+const fmt = n => n.toFixed(2).replace('.', ',') + ' $';
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let S = { store: 'IGA', items: [] };
+try { const r = localStorage.getItem('epicerie-v1'); if (r) S = JSON.parse(r); } catch (e) {}
+const save = () => { try { localStorage.setItem('epicerie-v1', JSON.stringify(S)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+
+function totalFor(store) {
+  return S.items.reduce((t, it) => {
+    const p = parseFloat((it.prices || {})[store]);
+    if (!p) return t;
+    return t + p * it.qty * (it.tax ? TAXE : 1);
+  }, 0);
+}
+
+function render() {
+  // magasins
+  $('stores').innerHTML = STORES.map(s => `<button class="chip ${s === S.store ? 'on' : ''}" data-store="${s}">${s}</button>`).join('');
+
+  // liste par rayon
+  const groups = {};
+  S.items.forEach(it => (groups[it.cat] = groups[it.cat] || []).push(it));
+  let html = '';
+  CATS.forEach(c => {
+    if (!groups[c]) return;
+    const rows = groups[c].slice().sort((a, b) => a.done - b.done);
+    html += `<div class="cat"><h2>${c}</h2>` + rows.map(it => {
+      const p = (it.prices || {})[S.store] ?? '';
+      return `<div class="item ${it.done ? 'done' : ''}" data-id="${it.id}">
+        <input type="checkbox" ${it.done ? 'checked' : ''} data-act="done">
+        <div class="name">${esc(it.name)}
+          <div class="opts">
+            <label><input type="checkbox" ${it.tax ? 'checked' : ''} data-act="tax"> taxable</label>
+            <select data-act="cat">${CATS.map(x => `<option ${x === it.cat ? 'selected' : ''}>${x}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="qty"><button data-act="minus">−</button><span>${it.qty}</span><button data-act="plus">+</button></div>
+        <input class="price" type="number" inputmode="decimal" step="0.01" min="0" placeholder="$" value="${p}" data-act="price">
+        <button class="x" data-act="del" aria-label="Supprimer">×</button>
+      </div>`;
+    }).join('') + '</div>';
+  });
+  $('list').innerHTML = html || '<div class="empty">Ta liste est vide.<br>Ajoute un produit ci-dessus.</div>';
+
+  updateTotals();
+}
+
+function updateTotals() {
+  $('storeName').textContent = 'Total chez ' + S.store;
+  $('total').textContent = fmt(totalFor(S.store));
+  const totals = STORES.map(s => ({ s, t: totalFor(s) })).filter(x => x.t > 0);
+  const min = Math.min(...totals.map(x => x.t));
+  $('cmp').innerHTML = totals.length > 1
+    ? totals.map(x => `<span class="${x.t === min ? 'best' : ''}">${x.s} ${fmt(x.t)}${x.t === min ? ' ✓' : ''}</span>`).join('')
+    : '<span>Entre des prix dans plusieurs magasins pour les comparer</span>';
+}
+
+function addItem() {
+  const raw = $('in').value.trim();
+  if (!raw) return;
+  // permet "pommes, lait, pain" d'un coup
+  raw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean).forEach(name => {
+    S.items.push({ id: Date.now() + Math.random(), name, cat: guessCat(name), qty: 1, done: false, tax: false, prices: {} });
+  });
+  $('in').value = '';
+  save(); render();
+}
+
+$('addBtn').onclick = addItem;
+$('in').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+
+$('stores').addEventListener('click', e => {
+  const b = e.target.closest('[data-store]');
+  if (!b) return;
+  S.store = b.dataset.store; save(); render();
+});
+
+$('list').addEventListener('click', e => {
+  const row = e.target.closest('.item'); if (!row) return;
+  const it = S.items.find(x => String(x.id) === row.dataset.id); if (!it) return;
+  const act = e.target.dataset.act;
+  if (act === 'plus') it.qty++;
+  else if (act === 'minus') it.qty = Math.max(1, it.qty - 1);
+  else if (act === 'del') S.items = S.items.filter(x => x !== it);
+  else if (act === 'done') it.done = e.target.checked;
+  else if (act === 'tax') it.tax = e.target.checked;
+  else return;
+  save(); render();
+});
+$('list').addEventListener('change', e => {
+  const row = e.target.closest('.item'); if (!row) return;
+  const it = S.items.find(x => String(x.id) === row.dataset.id); if (!it) return;
+  if (e.target.dataset.act === 'cat') { it.cat = e.target.value; save(); render(); }
+});
+$('list').addEventListener('input', e => {
+  if (e.target.dataset.act !== 'price') return;
+  const row = e.target.closest('.item');
+  const it = S.items.find(x => String(x.id) === row.dataset.id);
+  it.prices = it.prices || {};
+  it.prices[S.store] = e.target.value;
+  save(); updateTotals(); // sans re-rendre, pour garder le clavier ouvert
+});
+
+$('clearDone').onclick = () => { S.items = S.items.filter(i => !i.done); save(); render(); };
+$('clearAll').onclick = () => { if (confirm('Vider toute la liste?')) { S.items = []; save(); render(); } };
+
+// ===== Spéciaux (circulaires via Flipp) =====
+function setTab(t) {
+  document.body.classList.toggle('deals', t === 'deals');
+  $('tabList').classList.toggle('on', t === 'list');
+  $('tabDeals').classList.toggle('on', t === 'deals');
+  if (t === 'deals') $('pc').value = S.postal || '';
+}
+$('tabList').onclick = () => setTab('list');
+$('tabDeals').onclick = () => setTab('deals');
+$('pc').addEventListener('input', e => { S.postal = e.target.value.trim(); save(); });
+
+const storeKey = m => { const n = norm(m || ''); return STORES.find(s => n.includes(norm(s))); };
+let lastDeals = [];
+
+async function fetchDeals(q) {
+  const pc = (S.postal || '').replace(/\s+/g, '').toUpperCase();
+  const url = 'https://backflipp.wishabi.com/flipp/items/search?locale=fr-ca&postal_code=' +
+    encodeURIComponent(pc) + '&q=' + encodeURIComponent(q);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return j.items || [];
+}
+
+async function runSearch(queries) {
+  const out = $('dealsOut');
+  if (!(S.postal || '').trim()) { out.innerHTML = '<div class="msg">Entre d\'abord ton code postal (ex. G1R 5H1).</div>'; return; }
+  if (!queries.length) { out.innerHTML = '<div class="msg">Ta liste est vide : ajoute des produits ou cherche un mot.</div>'; return; }
+  out.innerHTML = '<div class="msg">⏳ Recherche des spéciaux…</div>';
+  const res = await Promise.allSettled(queries.map(fetchDeals));
+  if (res.every(r => r.status === 'rejected')) {
+    const q = encodeURIComponent(queries[0]);
+    const pc = encodeURIComponent((S.postal || '').replace(/\s+/g, ''));
+    out.innerHTML = '<div class="msg">Impossible de charger les spéciaux depuis cet appareil.<br>' +
+      `<a href="https://flipp.com/fr-ca/search/${q}?postal_code=${pc}" target="_blank" rel="noopener">Ouvrir la recherche sur Flipp</a></div>`;
+    return;
+  }
+  const seen = new Set(); let items = [];
+  res.forEach(r => { if (r.status === 'fulfilled') r.value.forEach(it => {
+    const k = it.id || (it.name + it.merchant_name + it.current_price);
+    if (!seen.has(k) && it.name) { seen.add(k); items.push(it); }
+  }); });
+  if ($('onlyStore').checked) items = items.filter(it => storeKey(it.merchant_name || it.merchant) === S.store);
+  items.sort((a, b) => (a.current_price == null) - (b.current_price == null) || a.current_price - b.current_price);
+  lastDeals = items.slice(0, 40);
+  if (!lastDeals.length) {
+    out.innerHTML = `<div class="msg">Aucun spécial trouvé${$('onlyStore').checked ? ' chez ' + S.store : ''}.<br>Décoche « Seulement chez le magasin choisi » pour voir les autres.</div>`;
+    return;
+  }
+  out.innerHTML = '<div class="grid">' + lastDeals.map((it, i) => {
+    const m = it.merchant_name || it.merchant || '';
+    const img = it.clean_image_url || it.image_url || '';
+    const p = it.current_price != null ? fmt(Number(it.current_price)) : (it.sale_story || '');
+    const op = it.original_price ? `<s>${fmt(Number(it.original_price))}</s>` : '';
+    const to = it.valid_to ? 'Jusqu\'au ' + new Date(it.valid_to).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }) : '';
+    return `<div class="deal"><div class="im">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '🛒'}</div>
+      <div class="bd"><span class="m">${esc(m)}</span><span class="n">${esc(it.name)}</span>
+      <span class="p">${p}${op}</span><span class="d">${to}</span>
+      <button data-i="${i}">+ Ma liste</button></div></div>`;
+  }).join('') + '</div>';
+}
+
+$('dgo').onclick = () => { const q = $('dq').value.trim(); if (q) runSearch([q]); };
+$('dq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.target.blur(); $('dgo').click(); } });
+$('dlist').onclick = () => runSearch(S.items.filter(i => !i.done).slice(0, 6).map(i => i.name));
+$('dealsOut').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const it = lastDeals[+b.dataset.i];
+  const sk = storeKey(it.merchant_name || it.merchant) || S.store;
+  S.items.push({ id: Date.now() + Math.random(), name: it.name, cat: guessCat(it.name), qty: 1, done: false, tax: false,
+                 prices: it.current_price != null ? { [sk]: String(it.current_price) } : {} });
+  save(); render();
+  b.textContent = '✓ Ajouté'; b.disabled = true;
+});
+
+render();
+</script>
+</body>
+</html>
